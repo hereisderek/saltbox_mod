@@ -3,14 +3,14 @@
 **App Name**: `recyclarr`
 **Deployment Source**: Sandbox community role (`/opt/sandbox/roles/recyclarr`, author `BeansIsFat`) — **not** a `saltbox_mod`-authored role. This doc lives here purely as this host's reference notes; there is no corresponding role under `/opt/saltbox_mod/roles`.
 **Upstream Project**: [https://github.com/recyclarr/recyclarr](https://github.com/recyclarr/recyclarr) · [https://recyclarr.dev](https://recyclarr.dev)
-**Image**: `ghcr.io/recyclarr/recyclarr:8` (running `8.3.2` as of writing)
+**Image**: `ghcr.io/recyclarr/recyclarr:9` (running `9.0.0` as of 2026-12-01; upgraded from `:8`, see § 6)
 **Host Config Path**: `/opt/recyclarr` (bind-mounted to `/config` in the container)
 
 ---
 
 ## 1. What it does
 
-Recyclarr automatically syncs [TRaSH Guides](https://trash-guides.info/) custom formats, quality profiles, and quality-size definitions into Radarr/Sonarr via their APIs. It runs once via its own internal cron (`CRON_SCHEDULE=@daily` env var, set by the Sandbox role) and can also be triggered manually.
+Recyclarr automatically syncs [TRaSH Guides](https://trash-guides.info/) custom formats, quality profiles, and quality-size definitions into Radarr/Sonarr via their APIs. Since v9 the container runs the Recyclarr server, which syncs on its own schedule (default: daily at midnight, host time zone; change it in `/opt/recyclarr/settings.yml` under `server.schedule.cron`) and can also be triggered manually with the `recyclarr` CLI, which talks to the server using `RECYCLARR_API_KEY`.
 
 ## 2. Inventory Overrides (`localhost.yml`)
 
@@ -18,7 +18,7 @@ The Sandbox role's own default only mounts `{{ recyclarr_role_paths_location }}:
 
 ```yaml
 ## recyclarr
-# NOTE: /config/cache must stay on the same filesystem as /config itself - Recyclarr 8's
+# NOTE (v8 leftover, harmless on v9): /config/cache must stay on the same filesystem as /config itself - Recyclarr 8's
 # startup migration renames files from /config/cache into /config/state and /config/resources,
 # which fails with "Cross-device link" if /config/cache is a separate mount. See § 5.
 recyclarr_role_paths_folders_list_custom:
@@ -60,7 +60,9 @@ docker exec -ti recyclarr recyclarr sync            # apply
 docker exec -ti recyclarr recyclarr sync --preview   # dry run, no API writes
 ```
 
-## 5. Known Issue: Cross-Device Migration Failure (found 2026-09-26)
+Commands must go through `docker exec` against the running container; `docker compose run ... recyclarr sync` and container args no longer work in v9. The CLI picks up the API key from the container environment.
+
+## 5. Historical: v8 Cross-Device Migration Failure (found 2026-09-26)
 
 **Symptom**: every Recyclarr invocation — including the daily cron sync — fails immediately, before doing anything useful:
 
@@ -110,3 +112,29 @@ Error:   - Delete /config/cache after moving contents
    (`--preview` = dry run, no writes to Radarr/Sonarr. The existing `@daily` cron will perform the first real sync automatically.)
 
 **One pre-existing, unrelated warning noticed during verification** (not fixed, not blocking): `recyclarr.yml` still sets `replace_existing_custom_formats: true` under both `sonarr:` and `radarr:`, which Recyclarr 8 deprecated and now ignores (`[WRN] [DEPRECATED] The 'replace_existing_custom_formats' option has been removed...`, see [upgrade guide](https://recyclarr.dev/guide/upgrade-guide/v8.0/#replace-existing-removed)). Harmless no-op today; worth pruning from `/opt/recyclarr/recyclarr.yml` next time that file is touched.
+
+## 6. Upgrade to v9 (2026-12-01)
+
+Upstream guide: https://recyclarr.dev/guide/upgrade-guide/v9.0/
+
+Recyclarr 9 is a server plus a CLI client. What changed for this host:
+
+| Area | v8 | v9 |
+|---|---|---|
+| Image | `ghcr.io/recyclarr/recyclarr:8` | `ghcr.io/recyclarr/recyclarr:9` (Sandbox role default after `sb update`) |
+| API key | none | `RECYCLARR_API_KEY` (32+ chars) is required; the Sandbox role generates it into its Saltbox facts and sets it, nothing to configure |
+| Schedule | `CRON_SCHEDULE=@daily` env var | `server.schedule.cron` in `settings.yml`; unset means daily at midnight, which matches the old `@daily` |
+| Env vars | `RECYCLARR_CREATE_CONFIG`, `RECYCLARR_LOG_LEVEL` | removed |
+| Logs | plain text, `logs/cli/` | JSON lines in `docker logs`, files in `/config/logs/server/` (`server.logging.format: text` in `settings.yml` restores text) |
+| CLI | `sync --config`, `migrate`, `state repair`, `config list local` | removed; migrations run on every server start, sync auto-adopts matching resources |
+| Config errors | other files still synced | any invalid config file stops the server; check `docker logs recyclarr` after edits |
+
+Procedure used:
+
+```bash
+cd /opt/recyclarr && cp -p recyclarr.yml recyclarr.yml.bak.<ts> && cp -p settings.yml settings.yml.bak.<ts>
+cd /opt/sandbox && sudo /srv/ansible/venv/bin/ansible-playbook sandbox.yml --tags recyclarr   # same as: sb install sandbox-recyclarr
+docker exec recyclarr recyclarr sync --preview
+```
+
+Result: container healthy on `:9`, no warnings or errors in the logs, preview sync succeeded for `movies` and `series` with no changes. No `localhost.yml` change was needed. The existing `/config/repositories` and `/config/logs` overrides in § 2 still work; there is no `cache` folder, so the v8 migration issue in § 5 does not apply.
