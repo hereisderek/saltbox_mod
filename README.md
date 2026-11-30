@@ -143,6 +143,7 @@ This repository maintains custom Ansible roles and integrations extending the st
 | **Simple SQ Music Plus** | `simple_sq_music_plus` | Music streaming and library management platform | [docs/simple_sq_music_plus.md](docs/simple_sq_music_plus.md) |
 | **SOCKS5 Proxy** | `socks5-proxy` | Lightweight SOCKS5 proxy routed through Gluetun VPN container mode | [docs/socks5_proxy.md](docs/socks5_proxy.md) |
 | **Solara** | `solara` | Modern web music player with dynamic synchronized lyrics and chart radars | [docs/solara.md](docs/solara.md) |
+| **TubeHaus** | `tubehaus` | Private self-hosted YouTube client (web UI + server, no Google account, no tracking) | [docs/tubehaus.md](docs/tubehaus.md) |
 | **TubeSync** | `tubesync` | Syncs YouTube channels and playlists locally into organized media libraries | [docs/tubesync.md](docs/tubesync.md) |
 | **YouTube-DL Material** | `youtubedl` | Web-based YouTube video downloader with MongoDB backend | [docs/youtubedl.md](docs/youtubedl.md) |
 | **YTDL-Sub** | `ytdl-sub` | Scheduled YouTube subscription scraper into Plex/Emby library structure | [docs/ytdl_sub.md](docs/ytdl_sub.md) |

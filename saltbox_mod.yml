@@ -34,3 +34,5 @@
     # - { role: ai_quota_dashboard, tags: ['ai-quota-dashboard'] } # Abandoned
     - { role: octo_fiesta, tags: ['octo-fiesta'] }
     - { role: feishin, tags: ['feishin'] }
+    - { role: tubehaus, tags: ['tubehaus'] }
+    - { role: tubehaus_server, tags: ['never'] }
