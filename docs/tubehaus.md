@@ -29,14 +29,15 @@ docker logs tubehaus-server
 
 ## Auth
 
-`tubehaus_role_auth` (default `auto`): `auto` lets the server decide from its settings page; `none`, `basic`, `accounts` fix it
-(see upstream `deploy/Caddyfile.docker`). The Traefik SSO middleware (Authelia) stays on by default, so you sign in twice and the
-native apps cannot reach the server. To use the apps, set `tubehaus_role_traefik_sso_middleware: ""` and let TubeHaus handle sign-in.
+Sign-in is handled by Traefik SSO (Authelia), the Saltbox default, and `tubehaus_role_auth` defaults to `none`, so TubeHaus
+does not ask again and everyone who passes Authelia shares one library. The native apps cannot reach the server through Authelia.
+For per-person libraries or app access, set `tubehaus_role_auth: "accounts"` (or `auto`, to choose on the settings page) and
+`tubehaus_role_traefik_sso_middleware: ""`.
 
 ## Inventory overrides
 
 ```yaml
-tubehaus_role_auth: "accounts"
+tubehaus_role_auth: "accounts"            # none (default, Authelia only), auto, basic, accounts
 tubehaus_role_proxy: "host:port"            # send YouTube through your own proxy
 tubehaus_role_docker_image_tag: "latest"
 tubehaus_role_traefik_sso_middleware: ""
