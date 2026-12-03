@@ -54,7 +54,7 @@
     owner: "{{ user.name }}"
     group: "{{ user.name }}"
     mode: "0664"
-  when: lookup('role_var', '_auth_bypass_enabled', role='qbittorrent')
+  when: lookup('role_var', '_auth_bypass_enabled', role='qbittorrent') | bool
 
 - name: Mod Settings | Set WebUI\ReverseProxySupportEnabled
   community.general.ini_file:

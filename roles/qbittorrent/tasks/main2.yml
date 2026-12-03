@@ -68,4 +68,4 @@
 
 - name: Alternative WebUI Tasks
   ansible.builtin.include_tasks: "subtasks/alt_webui.yml"
-  when: lookup('role_var', '_alt_webui_enabled', role='qbittorrent')
+  when: lookup('role_var', '_alt_webui_enabled', role='qbittorrent') | bool

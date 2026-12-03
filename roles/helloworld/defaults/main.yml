@@ -62,8 +62,8 @@ helloworld_docker_container: "{{ helloworld_name }}"
 
 # Image
 helloworld_docker_image_pull: true
-helloworld_docker_image_tag: "latest"
-helloworld_docker_image: "tutum/hello-world:{{ helloworld_docker_image_tag }}"
+helloworld_docker_image_tag: "plain-text"
+helloworld_docker_image: "nginxdemos/hello:{{ helloworld_docker_image_tag }}"
 
 # Ports
 helloworld_docker_ports_defaults: []
