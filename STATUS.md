@@ -7,6 +7,15 @@
 
 ## Resolved
 
+### 2026-12-03 — Saltbox moved to Ansible 15 (ansible-core 2.22, Python 3.14) + housekeeping
+- `sb update` (upstream master, 55 commits) installed Python 3.14.8 and ansible-core 2.22.0 in `/srv/ansible/venv`. It first aborted with *INSUFFICIENT DISK SPACE*: `/` (LXC 2010 rootfs) is only 4.5 GB. Freed ~730 MB of regenerable `uv` caches (`/var/cache/sb-go/uv`, `/root/.cache/uv`) and journals; keep an eye on `/` before future updates.
+- ansible-core 2.22 rejects non-boolean `when:` conditions. Fixed `when: lookup('file', …)` (add `| length > 0`) in `helloworld`, `scrypted`, `calibre_web_automated_downloader`, and added `| bool` to two `role_var` conditionals in `qbittorrent`. Rule documented in [AGENTS.md §5.H](AGENTS.md). Upstream removed `docker_create_image_prune_delay[_timeout]`; nothing in `localhost.yml` or the mod roles referenced them.
+- `helloworld` testbed image changed from `tutum/hello-world` (Docker image manifest v1, refused by Docker 29) to `nginxdemos/hello:plain-text`.
+- **alacarte wrapper** had been stopped since 2026-11-26 (web jobs failed with `WRAPPER_DOWN`); root cause and fix in [docs/alacarte_apple_music.md](docs/alacarte_apple_music.md#troubleshooting-wrapper_down--wrapper-not-reachable-enotfound). Role re-run recreated all three containers with `unless-stopped`.
+- **Arcane edge agent** (`/opt/arcane/docker-compose.yaml`, not a Saltbox role) was crash-looping on `:latest` because Arcane 3.0 renamed its variables: `EDGE_AGENT`→`ARCANE_AGENT`, `EDGE_TRANSPORT`→`ARCANE_AGENT_TRANSPORT`, `AGENT_TOKEN`→`ARCANE_AGENT_TOKEN`, `MANAGER_API_URL`→`ARCANE_MANAGER_API_URL` ([migration guide](https://getarcane.app/docs/get-started/migrate-v3.html)). Renamed in place (backup `docker-compose.yaml.bak-20261203`); it reconnects to the manager on `podman-lxc.oracle` (`arcane.derekoracle.cc.cd`) over websocket (gRPC is refused, likely by the proxy in front of the manager).
+- **gluetun disabled** (stopped, `restart=no`): its custom OpenVPN endpoint (`allen.ovpn`) never completed a handshake. Nothing else used its network. A future `sb install gluetun` will recreate it.
+- **`saltbox_managed_mergerfs.service` disabled**: unused, `/mnt/unionfs` is host-managed (see [AGENTS.md §3](AGENTS.md)).
+
 ### 2026-10-11 — Paperless-ngx missing documents restored & legacy folder purged
 - Restored 136 original documents, 129 archive PDFs, and 136 thumbnails from `/media/data/app/paperless_ngx/media/documents/` into the active `/media/data/app/paperless/media/documents/` directory via `rsync -av --ignore-existing`.
 - Restored trash folder. Verified with `docker exec paperless python3 manage.py document_sanity_checker` (`138/? 0:00:00 No issues detected`).

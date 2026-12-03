@@ -90,6 +90,7 @@ All services requiring access to the media library on this host must adhere to t
 2. **Tier 2 (HDD Warehouse)**: `/mnt/remote/media/Media/` — Bulk permanent storage (`Movies/`, `TV/`, `Music/`, `Youtube/`, `photos/`, `Recording/`).
 3. **MergerFS / UnionFS & Write Policy**:
    - Mount path: `/mnt/unionfs/Media/` — Unified filesystem merging Tier 1 and Tier 2.
+   - **Host-managed mount**: `/mnt/unionfs` is mounted by the Proxmox host, not by Saltbox. `saltbox_managed_mergerfs.service` is intentionally **disabled** (it was failing and unused). Never `systemctl stop` it: its `ExecStop` runs `fusermount -uz /mnt/unionfs` and would unmount the host's mount. Saltbox's remote/mergerfs roles may re-enable the unit; re-disable it with `sudo systemctl disable saltbox_managed_mergerfs.service`.
    - **Write Policy (`custom_mount_branch: "/mnt/remote/media=NC:"`)**: Configured with `=NC` (No Create), ensuring writes through `/mnt/unionfs/` never create files directly on mechanical storage and always land on the local SSD tier.
    - **Recycle Bin Pattern**: Arr applications map `/mnt/unionfs/Media/deleted/{TV,Movies,Music}` into `_paths_folders_list_custom` to prevent accidental unrecoverable media deletion.
 4. **High-Speed Cache, Logs & Metadata (`/media/cache`)**:
@@ -320,6 +321,18 @@ fatal: [localhost]: FAILED! => {"attempts": 2, "changed": false, "msg": "The mou
 - Inject all host media mappings and directory redirects cleanly via `<role>_role_docker_volumes_custom` in `localhost.yml`.
 
 ---
+
+### H. Critical Gotcha: `when:` Must Be a Real Boolean (ansible-core >= 2.19)
+Saltbox now runs Ansible 15 (ansible-core 2.22). Conditionals that evaluate to a **string** (or `None`) are rejected with *"Conditional result (True) was derived from value of type 'str'… Conditionals must have a boolean result"*. The classic offender is a bare `lookup()` used as the condition:
+```yaml
+# BAD: lookup('file') returns the file content (a string)
+when: lookup('file', mod_resources_tasks_path + '/docker/debug_docker_create_container.yml', errors='ignore')
+
+# GOOD: make the test explicit
+when: lookup('file', mod_resources_tasks_path + '/docker/debug_docker_create_container.yml', errors='ignore') | length > 0
+when: lookup('role_var', '_some_flag', role='myrole') | bool
+```
+Rule: every `when:` that is not already a comparison or a bare boolean variable ends in `| bool`, `| length > 0`, `is defined`, or an explicit comparison. Verify new roles with `sudo ansible-playbook saltbox_mod.yml --tags <tag> --check` (and `helloworld` first, per section 1.E).
 
 ## 6. Reverse Proxy, Authelia & Container Healthchecks
 

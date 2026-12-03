@@ -179,6 +179,14 @@ docker logs -f alacarte-apple-music-importer
 docker ps --filter "name=alacarte-apple-music"
 ```
 
+### Troubleshooting: `WRAPPER_DOWN` / `wrapper not reachable (…ENOTFOUND)`
+Web jobs failing with `code: 'WRAPPER_DOWN'` and `ENOTFOUND` on ports `10020`/`20020`/`30020` mean the **wrapper container is not running** (its DNS name no longer resolves on the `saltbox` network), not an Apple/login problem.
+
+- **Cause seen 2026-11-26**: the wrapper's supervisor received SIGTERM (`[supervisor] shutting down...`), exited with code `0`, and was never restarted because the live container had `restart=on-failure` (the upstream `docker-compose.yml` default, which only restarts crashes). The role has set `unless-stopped` since `dc0b623`, but the running container had drifted from it.
+- **Fix**: re-run the role so all three containers are recreated from the role definition: `sudo ansible-playbook /opt/saltbox_mod/saltbox_mod.yml --tags alacarte-apple-music`. Quick manual start: `docker start alacarte-apple-music-wrapper`. The Apple session persists in `/opt/alacarte-apple-music/data/wrapper`, so no re-login is needed.
+- **Check**: `docker inspect -f '{{.HostConfig.RestartPolicy.Name}}' alacarte-apple-music-wrapper` must print `unless-stopped`.
+- Do not copy `restart: on-failure` from upstream's compose into this role; the supervisor handles wrapper-process restarts, but nothing restarts the supervisor after a clean stop.
+
 ---
 
 ## 6. Apple API 429 Rate Limiting & IPv6 Flags

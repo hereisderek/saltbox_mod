@@ -91,6 +91,8 @@ git clone https://github.com/saltyorg/saltbox_mod.git /opt/saltbox_mod
 
 ---
 
+> **Ansible 15 / ansible-core 2.22**: every `when:` must evaluate to a real boolean. Wrap lookups as `| bool` or `| length > 0` (see [AGENTS.md §5.H](AGENTS.md)). Roles that fail with *"Conditionals must have a boolean result"* need that fix.
+
 ### From an Existing Role
 
 Steps 1 to 3 can be simplified by using the `helloworld` role as a template.
