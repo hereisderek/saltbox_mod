@@ -157,16 +157,23 @@ __preset__:
     only_recent_date_range: "3months"
     only_recent_max_files: 30
 
+  # Always download highest resolution video + best audio
+  format: "bestvideo+bestaudio/best"
+
   ytdl_options:
     cookiefile: "/config/cookie.txt"
 
+  # Subtitles: Both embedded into video AND output as dedicated external .srt files
   subtitles:
     embed_subtitles: True
+    subtitles_name: "{episode_file_path}.{lang}.{subtitles_ext}"
+    subtitles_type: "srt"
     languages:
       - "en"
       - "zh"
     allow_auto_generated_subtitles: True
 
+  # Chapters embedded into video
   chapters:
     embed_chapters: True
 
@@ -248,21 +255,21 @@ Jellyfin TV Show Collection | season_by_collection__episode_by_playlist_index:
 ### 1. Dry Run (Preview Changes)
 Simulate subscription runs without writing files or downloading media:
 ```bash
-docker exec ytdl-sub ytdl-sub --dry-run sub /config/subscriptions.yaml
+docker exec -u abc ytdl-sub ytdl-sub --dry-run sub /config/subscriptions.yaml
 ```
 
 ### 2. Inspecting Subscription Variables
 Verify variable expansion, genre tags, and paths for a specific subscription:
 ```bash
-docker exec ytdl-sub ytdl-sub inspect -l 0 --match "PLC Sequencer Logic" /config/subscriptions.yaml
+docker exec -u abc ytdl-sub ytdl-sub inspect -l 0 --match "PLC Sequencer Logic" /config/subscriptions.yaml
 ```
 
 ### 3. Immediate Download Trigger
-Trigger an immediate execution pass manually:
+Trigger an immediate execution pass manually as `abc` (UID/GID 1000 matching host user `derek`):
 ```bash
-docker exec ytdl-sub /cron
-# or
-docker exec ytdl-sub ytdl-sub sub /config/subscriptions.yaml
+docker exec -u abc ytdl-sub ytdl-sub sub /config/subscriptions.yaml
+# Or filter to a specific course/channel:
+docker exec -u abc ytdl-sub ytdl-sub sub --match "PLC Sequencer Logic" /config/subscriptions.yaml
 ```
 
 ### 4. Viewing Run Logs

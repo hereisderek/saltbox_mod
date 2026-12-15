@@ -12,7 +12,7 @@ Scryer is a single-binary media manager for movies, TV and anime (Sonarr + Radar
 | Subdomain | `scryer` | `https://scryer.<domain>` |
 | Internal port | `8080` | `SCRYER_BIND=0.0.0.0:8080` in the image |
 | AppData | `/opt/scryer` -> `/config` | SQLite DB at `/config/scryer.db` |
-| Media | `/mnt:/mnt` | Same mount as download clients so hardlinks work |
+| Media | `/mnt` (added by Saltbox) | Shared with download clients so hardlinks work |
 | Image | `ghcr.io/scryer-media/scryer:latest` | |
 | SSO | Authelia via `traefik_default_sso_middleware` | Scryer itself ships authless on first boot |
 
