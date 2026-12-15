@@ -18,6 +18,7 @@
     - { role: ddns_updater, tags: ['ddns-updater', 'ddns_updater'] }
     - { role: duplicati, tags: ['duplicati'] }
     - { role: metube, tags: ['metube'] }
+    - { role: scryer, tags: ['scryer'] }
     - { role: restreamer, tags: ['restreamer'] }
     - { role: scrypted, tags: ['scrypted'] }
     - { role: socks5_proxy, tags: ['socks5-proxy'] }
