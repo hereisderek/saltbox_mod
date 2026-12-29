@@ -27,3 +27,30 @@ scryer_role_traefik_sso_middleware: ""  # disable Authelia in front
 ```
 
 Then configure libraries, indexers and download clients in the Scryer UI.
+
+## Library folders and permissions
+
+Before the container is created, the role checks `Media/{Movies,TV,Anime}` under `/mnt/unionfs`,
+as the Saltbox user:
+
+- a missing folder is created with mode `2775` (group-writable, setgid);
+- a folder that user owns but that lacks group write or setgid is corrected;
+- anything else it cannot write to (another owner, not a directory, a parent that does not allow
+  creating it) stops the role with the folder's name and what to fix.
+
+Folders deeper in the library are not checked. Scryer runs as `PUID:PGID` with `UMASK=002`, so
+every folder it imports into must be writable by that user or group, including folders created by
+other users or jobs; a setgid bit and a default ACL on the library folders keep new ones that way.
+
+Add paths with `scryer_role_library_paths_list_custom`. For a different layout, replace the list with
+`scryer_role_library_paths_list` (an empty list disables the check).
+
+## Settings to make after a clean install
+
+These live in Scryer's database, not in this role:
+
+- **Download client routing: turn off "remove completed"** for movies, series and anime.
+  It is on by default, and Scryer then removes the download as soon as the seeding goal is
+  met, which may be before anything else you run has copied or checked the file.
+- Import mode `hardlink_or_copy` (the default). It copies silently when a hardlink is not
+  possible, so check that an imported file has a link count of 2.
