@@ -54,3 +54,25 @@ These live in Scryer's database, not in this role:
   met, which may be before anything else you run has copied or checked the file.
 - Import mode `hardlink_or_copy` (the default). It copies silently when a hardlink is not
   possible, so check that an imported file has a link count of 2.
+- **Codec order (AV1, then x265, then x264), leaning to smaller files.** This takes two settings.
+  1. Per profile: under **Settings → Quality Profiles**, in each profile in use (movies, series,
+     anime), open **Scoring overrides** and set **Allow x265 at non-4K** and
+     **Prefer compact encodes** to **Yes**.
+  2. Once, for everything: under **Automation → Rules → Scoring Rules**, choose **Create new rule**,
+     name it `Codec order: AV1 first`, paste the text below into **Rego Source**, leave
+     **Applied Facets** empty, keep it **Enabled** and choose **Create rule**.
+
+  ```rego
+  # Order of codecs below 4K: AV1, then x265, then x264.
+  score_entry["video_codec_av1_first"] := 20 if {
+    input.release.video_codec == "AV1"
+    lower(object.get(input.release, "quality", "")) != "2160p"
+  }
+  ```
+
+  2160p is left out so the rule does not change 4K scoring. The 20 points were chosen against the
+  default **Scoring persona**, **Balanced**.
+
+  Do not use the video codec allowlist for this: Scryer stores it as an unordered set and reads it
+  back alphabetically, which scores x264 above x265. Release group reputation scores can still
+  outweigh the codec difference.
