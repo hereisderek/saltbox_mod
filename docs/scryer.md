@@ -54,3 +54,18 @@ These live in Scryer's database, not in this role:
   met, which may be before anything else you run has copied or checked the file.
 - Import mode `hardlink_or_copy` (the default). It copies silently when a hardlink is not
   possible, so check that an imported file has a link count of 2.
+- **Codec order (AV1, then x265, then x264), leaning to smaller files.** In each quality profile
+  in use (movies, series, anime), turn on the scoring overrides "allow x265 below 4K" and
+  "prefer compact encodes" (`allowX265Non4K`, `preferCompactEncodes`), and add one enabled custom
+  scoring rule for all facets:
+
+  ```rego
+  score_entry["video_codec_av1_first"] := 20 if {
+    input.release.video_codec == "AV1"
+    lower(object.get(input.release, "quality", "")) != "2160p"
+  }
+  ```
+
+  Do not use the video codec allowlist for this: Scryer stores it as an unordered set and reads it
+  back alphabetically, which scores x264 above x265. Release group reputation scores can still
+  outweigh the codec difference.
