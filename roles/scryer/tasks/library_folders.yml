@@ -1,0 +1,81 @@
+##########################################################################
+# Scryer library folders: every path must be a directory the media user can
+# write to. Takes `scryer_library_paths`.
+##########################################################################
+---
+# Everything here runs as the media user on purpose (not _paths_owner/_group):
+# it is the account that has to write, and on a union mount root inside an LXC
+# cannot change folders it does not own.
+- name: Check library folders
+  ansible.builtin.stat:
+    path: "{{ item }}"
+    follow: true
+  become: true
+  become_user: "{{ user.name }}"
+  loop: "{{ scryer_library_paths }}"
+  register: scryer_library_stat
+
+# 2775 = group-writable, and new folders inside inherit the group.
+- name: Create missing library folders
+  ansible.builtin.file:
+    path: "{{ item.item }}"
+    state: directory
+    mode: "2775"
+  become: true
+  become_user: "{{ user.name }}"
+  loop: "{{ scryer_library_stat.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when: not item.stat.exists
+  register: scryer_library_create
+  ignore_errors: true # the check below reports every folder with what to fix
+
+- name: Make the media user's own library folders group-writable with setgid
+  ansible.builtin.file:
+    path: "{{ item.item }}"
+    mode: "u+rwx,g+rwxs"
+    follow: true
+  become: true
+  become_user: "{{ user.name }}"
+  loop: "{{ scryer_library_stat.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when:
+    - item.stat.exists
+    - item.stat.isdir
+    - item.stat.pw_name | default('') == user.name
+    - not (item.stat.wgrp and item.stat.isgid)
+
+- name: Check library folders again
+  ansible.builtin.stat:
+    path: "{{ item }}"
+    follow: true
+  become: true
+  become_user: "{{ user.name }}"
+  loop: "{{ scryer_library_paths }}"
+  register: scryer_library_result
+
+- name: Require every library folder to be writable
+  ansible.builtin.assert:
+    that:
+      - item.stat.exists
+      - item.stat.isdir
+      - item.stat.writeable
+      # A folder of the media user must have ended up group-writable and setgid.
+      # The kernel drops setgid, without an error, when the user is not in the group.
+      - ansible_check_mode or item.stat.pw_name | default('') != user.name or (item.stat.wgrp and item.stat.isgid)
+    fail_msg: >-
+      {{ item.item }} is not a writable, group-writable setgid directory for {{ user.name }}
+      ({{ 'missing and could not be created: make its parent writable by ' ~ user.name
+          if not item.stat.exists else
+          'not a directory: move it away' if not item.stat.isdir else
+          'its group ' ~ item.stat.gr_name | default(item.stat.gid) ~ ' is not one of ' ~ user.name ~ '\'s, so setgid cannot be set: change the group'
+          if item.stat.writeable and item.stat.pw_name | default('') == user.name else
+          'owned by ' ~ item.stat.pw_name | default(item.stat.uid) ~ ', mode ' ~ item.stat.mode
+          ~ ': give ' ~ user.name ~ ' or its group write access' }}).
+    quiet: true
+  loop: "{{ scryer_library_result.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+  # In check mode nothing was created, so a missing folder is expected.
+  when: not ansible_check_mode or item.stat.exists
