@@ -20,5 +20,26 @@
 - name: Create directories
   ansible.builtin.include_tasks: "{{ resources_tasks_path }}/directories/create_directories.yml"
 
+- name: Check library folders
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop: "{{ lookup('role_var', '_library_paths_list', role='scryer') }}"
+  register: scryer_library_stat
+
+# Created as the media user, and only when missing: on a union mount root in the
+# LXC cannot change the mode of a folder it does not own.
+# 2775 = group-writable, and new folders inside inherit the group.
+- name: Create missing library folders
+  ansible.builtin.file:
+    path: "{{ item.item }}"
+    state: directory
+    mode: "2775"
+  become: true
+  become_user: "{{ user.name }}"
+  loop: "{{ scryer_library_stat.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when: not item.stat.exists
+
 - name: Create Docker container
   ansible.builtin.include_tasks: "{{ resources_tasks_path }}/docker/create_docker_container.yml"

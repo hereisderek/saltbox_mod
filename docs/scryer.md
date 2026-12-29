@@ -27,3 +27,24 @@ scryer_role_traefik_sso_middleware: ""  # disable Authelia in front
 ```
 
 Then configure libraries, indexers and download clients in the Scryer UI.
+
+## Library folders and permissions
+
+The role creates `Media/{Movies,TV,Anime}` under `/mnt/unionfs` when they are missing
+(add more with `scryer_role_library_paths_list_custom`). Scryer runs as `PUID:PGID`
+with `UMASK=002`, so every folder in the library must be writable by that user or group.
+
+The role cannot fix folders on the storage disks: they belong to the Proxmox host.
+There, `tools/media-sync/media-perms.sh` (in `proxmox-services`) keeps every library
+folder `group 1000`, setgid, with a default ACL, so folders created by the sync job
+or by root stay writable.
+
+## Settings to make after a clean install
+
+These live in Scryer's database, not in this role:
+
+- **Download client routing: turn off "remove completed"** for movies, series and anime.
+  It is on by default, and Scryer then removes the download as soon as the seeding goal is
+  met, before the host has verified the copy on bulk storage.
+- Import mode `hardlink_or_copy` (the default). It copies silently when a hardlink is not
+  possible, so check that an imported file has a link count of 2.

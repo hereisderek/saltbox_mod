@@ -22,6 +22,17 @@ scryer_role_paths_location: "{{ server_appdata_path }}/{{ scryer_role_paths_fold
 scryer_role_paths_folders_list:
   - "{{ scryer_role_paths_location }}"
 
+# Library folders, created before the container starts if they are missing.
+# Scryer runs as PUID/PGID and refuses to create a season folder inside a
+# folder it cannot write to.
+scryer_role_library_paths_list_default:
+  - "/mnt/unionfs/Media/Movies"
+  - "/mnt/unionfs/Media/TV"
+  - "/mnt/unionfs/Media/Anime"
+scryer_role_library_paths_list_custom: []
+scryer_role_library_paths_list: "{{ lookup('role_var', '_library_paths_list_default', role='scryer')
+                                    + lookup('role_var', '_library_paths_list_custom', role='scryer') }}"
+
 ################################
 # Web
 ################################
