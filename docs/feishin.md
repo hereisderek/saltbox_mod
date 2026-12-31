@@ -13,7 +13,7 @@ feishin_role_docker_envs_custom:
   SERVER_LOCK: "true"
   SERVER_NAME: "feishin"
   SERVER_TYPE: "subsonic"
-  SERVER_URL: "https://octo.hereisderek.dpdns.org"  # browser calls this directly, must be public
+  SERVER_URL: "https://octo.{{ user.domain }}"  # browser calls this directly, must be public
 ```
 
 ## Auto-login (skip the Subsonic login form)

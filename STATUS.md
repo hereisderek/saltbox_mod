@@ -40,7 +40,7 @@ Context: the user backed up and deleted both `/opt/qbittorrent` (upstream) and `
 
 **Final verified state**: `sb install mod-qbittorrent` (`ansible-playbook saltbox_mod.yml --tags qbittorrent`) completes with `failed=0`. Container up and stable, `WebUI\Username=derek`, `AuthSubnetWhitelistEnabled=true`, `ReverseProxySupportEnabled=true`, `AlternativeUIEnabled=true` (VueTorrent active), no temporary-password banner on restart. Public URL responds in ~0.3s.
 
-### 2026-09-22 (earlier) — qbittorrent.hereisderek.dpdns.org inaccessible / "wrong password"
+### 2026-09-22 (earlier) — qbittorrent.<domain> inaccessible / "wrong password"
 
 Superseded by the rewrite above. The live conf's `WebUI\Password_PBKDF2` wasn't sticking at the time, but (per the correction above) that was very likely due to the role's *broken variable resolution* (wrong paths, settings never actually applied where expected) rather than `ini_file` itself being unreliable. DNS/Traefik/container health were never the actual problem, despite the reported slowness — that lined up with redeploy churn during troubleshooting.
 

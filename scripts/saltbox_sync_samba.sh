@@ -1,5 +1,5 @@
 # rclone copy /mnt/remote/media/Media/ \
-# :smb,host='feiniu.hereisderek.dpdns.org',port=4445,user='asd1234',pass='1dS934dGKnBdnXLAqn8Vu6qGsHRyEq4':/media/ \
+# :smb,host='feiniu.<domain>',port=4445,user='<user>',pass='<obscured-password>':/media/ \
 # --include "/Movies/**" \
 # --include "/Music/**" \
 # --include "/TV/**" \
@@ -7,7 +7,7 @@
 
 
 # rclone copy /mnt/remote/media/Media/ \
-# :smb,host='240e:390:5f66:b010:6c48:a042:ac38:ab8',port=4445,user='asd1234',pass='1dS934dGKnBdnXLAqn8Vu6qGsHRyEq4':/media/ \
+# :smb,host='<nas-ipv6>',port=4445,user='<user>',pass='<obscured-password>':/media/ \
 # --include "/Movies/**" \
 # --include "/Music/library/**" \
 # --include "/TV/**" \

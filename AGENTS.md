@@ -162,7 +162,7 @@ Follow the strict architectural separation across Ansible, Docker, and DNS layer
 4. **Application / Container Name (`<role_name>_name`: `kebab-case`)**:
    - Set `<role_name>_name` in `defaults/main.yml` using `kebab-case` (e.g., `<role_name>_name: my-app`).
    - Container name, network alias, and Traefik subdomain default to `{{ <role_name>_name }}`.
-   - *Reason*: **RFC 1123 DNS compliance** strictly forbids underscores `_` in domain hostnames and subdomains (`my-app.hereisderek.dpdns.org`).
+   - *Reason*: **RFC 1123 DNS compliance** strictly forbids underscores `_` in domain hostnames and subdomains (`my-app.<domain>`).
 5. **Path Resolution & Helper Variables (`app_data_dir`, `app_cache_dir`, etc.)**:
    - Saltbox resolves `app_name: "{{ traefik_role_var | default(role_name) }}"`, where `traefik_role_var` evaluates to `{{ <role_name>_name }}`.
    - When referencing `{{ app_data_dir }}` (`/media/data/app/{{ app_name }}`), the folder will be named after `<role_name>_name` (kebab-case).

@@ -229,7 +229,7 @@ To avoid path drift, split data directories, and orphaned duplicate containers, 
 | **Ansible Role Directory** | `snake_case` | `roles/alacarte_apple_music/` | All roles in `/srv/git/saltbox/roles` and `/opt/sandbox/roles` use `snake_case`. |
 | **Ansible Variables** | `snake_case` | `<role_name>_role_*` | **Mandatory** in Jinja. Hyphens (`-`) are subtraction operators and cause syntax errors. |
 | **Playbook Tag** | `kebab-case` | `tags: ['alacarte-apple-music']` | Matched when invoking `sb install mod-<tag>`. |
-| **App Name (`<role>_name`)** | `kebab-case` | `<role_name>_name: "my-app"` | **RFC 1123 DNS Compliance**: Used for Traefik subdomains (`my-app.hereisderek.dpdns.org`) and container names. Underscores are illegal in hostnames. |
+| **App Name (`<role>_name`)** | `kebab-case` | `<role_name>_name: "my-app"` | **RFC 1123 DNS Compliance**: Used for Traefik subdomains (`my-app.<domain>`) and container names. Underscores are illegal in hostnames. |
 | **Container Name** | `kebab-case` | `{{ <role_name>_name }}` | Defaults to `<role_name>_name`. |
 | **AppData Path** | `kebab-case` | `/opt/{{ <role_name>_name }}` | `server_appdata_path` roots to the kebab-case app name. |
 
